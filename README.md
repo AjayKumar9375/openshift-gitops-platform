@@ -1,43 +1,54 @@
 # OpenShift GitOps Platform
 
-A complete, GitHub-ready DevOps project that demonstrates a production-like OpenShift delivery platform using Jenkins, ArgoCD, Terraform, Helm, Docker, RBAC, SCC, Routes, ConfigMaps, Secrets, probes, HPA, rollback, and config-drift simulation.
+This is a hands-on DevOps project that shows how I would package and deploy a small application on OpenShift using a CI/CD and GitOps workflow.
 
-This project is designed for DevOps resume and interview discussion around OpenShift OCP 4.x, Jenkins CI/CD, ArgoCD GitOps, Terraform on AWS, Docker, Helm, Prometheus, Grafana, ELK, RBAC, SCC, and Bash automation.
+The project is built around a simple Node.js service, but the focus is the platform work around it: Jenkins pipeline design, OpenShift manifests, Helm, ArgoCD, Terraform placeholders, RBAC, SCC, health checks, autoscaling, rollback, and drift detection.
 
-## Real-World Problem Statement
+I created this as a practical resume project for OpenShift OCP 4.x, Jenkins, ArgoCD, Terraform, Docker, Helm, AWS, Prometheus, Grafana, ELK, RBAC, SCC, and Bash automation.
 
-Teams often deploy applications manually, update cluster resources directly, and struggle to recover quickly when releases fail. This project shows how to standardize application delivery on OpenShift by combining CI/CD, GitOps, secure platform resources, health checks, autoscaling, and rollback workflows.
+## Why This Project
 
-The goal is to automate manual deployment steps, enable controlled rollback, reduce configuration drift, and keep OpenShift workloads aligned with Git.
+In many teams, deployments still depend on manual steps: someone builds an image, updates a YAML file, applies it to the cluster, and then tries to fix things quickly if the release breaks.
 
-## Architecture Overview
+This project models a cleaner workflow:
+
+- Jenkins builds and deploys the application.
+- OpenShift runs the workload with platform-native resources.
+- ArgoCD keeps the desired state aligned with Git.
+- Scripts are included for rollback and config drift checks.
+- Terraform provides a safe AWS infrastructure starting point without creating expensive resources by default.
+
+The main goal is not to claim a huge production system. The goal is to show a realistic deployment pattern that can be explained clearly in an interview.
+
+## Architecture
 
 ```text
 Developer -> GitHub -> Jenkins -> Docker Image Registry -> OpenShift
 
-GitHub Manifests/Helm -> ArgoCD -> OpenShift Cluster
+GitHub Manifests / Helm Chart -> ArgoCD -> OpenShift Cluster
 
-OpenShift -> Prometheus/Grafana/ELK for monitoring/logging
+OpenShift -> Prometheus / Grafana / ELK placeholders
 ```
 
-Jenkins handles CI/CD activities such as dependency installation, testing, image build, registry push, OpenShift login, manifest apply, rollout, verification, and rollback on failure.
+Jenkins is responsible for the CI/CD flow: checkout, dependency install, test, image build, image push, OpenShift login, manifest apply, rollout, verification, and rollback on failure.
 
-ArgoCD watches the Helm chart in Git and continuously reconciles the desired state into the OpenShift cluster.
+ArgoCD is used for the GitOps side. It watches the Helm chart in this repository and reconciles the OpenShift cluster from Git.
 
-## Tools Used
+## Tech Stack
 
 - OpenShift OCP 4.x
 - Jenkins declarative pipeline
-- ArgoCD GitOps
-- Terraform for AWS infrastructure preparation
-- Helm chart deployment
-- Docker container image
-- Node.js microservice
+- ArgoCD
+- Helm
+- Docker
+- Terraform
+- AWS infrastructure placeholders
+- Node.js
 - OpenShift DeploymentConfig and Route
 - ConfigMap, Secret, Service, HPA, probes
 - RBAC and SCC example
-- Bash scripts with `oc`
-- Prometheus, Grafana, and ELK placeholders
+- Bash scripts using `oc`
+- Monitoring and logging placeholders for Prometheus, Grafana, and ELK
 
 ## Repository Structure
 
@@ -94,9 +105,11 @@ openshift-gitops-platform/
 `-- .gitignore
 ```
 
-## Application Endpoints
+## Application
 
-The sample Node.js service runs on `PORT`, defaulting to `8080`.
+The demo app is intentionally small so the DevOps workflow stays easy to follow.
+
+Endpoints:
 
 ```text
 GET /         -> OpenShift GitOps Platform Running
@@ -104,7 +117,7 @@ GET /health   -> health status
 GET /version  -> app version from APP_VERSION
 ```
 
-Run locally:
+Run it locally:
 
 ```bash
 cd app
@@ -112,30 +125,31 @@ npm install
 npm start
 ```
 
-## Runnable Modes
+On Windows PowerShell, if `npm` is blocked by execution policy, use:
 
-This project supports two practical modes.
+```powershell
+npm.cmd install
+npm.cmd start
+```
 
-### Local Mode
+## Local Mode
 
-Use Local Mode when you want to test the app and OpenShift manifests on your machine.
+Local Mode is for testing the app before working with OpenShift.
 
-Supported options:
+You can run it with:
 
-- `npm` for running the Node.js app directly
-- Docker for running the app container locally
-- Docker Compose for running only the Node.js app locally
-- OpenShift Local/CRC as the preferred local OpenShift option
+- npm
+- Docker
+- Docker Compose
+- OpenShift Local / CRC
 
-See [local-setup.md](local-setup.md) for full commands.
-
-Quick app-only Docker Compose run:
+Docker Compose from the repo root:
 
 ```bash
 docker compose up --build
 ```
 
-Quick OpenShift Local/CRC flow:
+OpenShift Local / CRC flow:
 
 ```bash
 oc new-project devops-gitops-demo
@@ -144,69 +158,43 @@ oc get pods
 oc get route
 ```
 
-### Production-Ready Mode
+Full local instructions are in [local-setup.md](local-setup.md).
 
-Production-Ready Mode keeps the full DevOps platform pattern:
+## OpenShift Deployment
 
-- Helm chart
-- ArgoCD Application
-- Jenkinsfile
-- Terraform skeleton
-- RBAC and SCC
-- HPA
-- ConfigMap and Secret
-- OpenShift Route
-- Readiness and liveness probes
-- Rollback script
-- Config drift-check script
+The OpenShift manifests are stored in the `openshift/` folder.
 
-See [production-notes.md](production-notes.md) for what should be changed before using this pattern in a real production environment.
+They include:
 
-## Step-by-Step Setup
+- Namespace: `devops-gitops-demo`
+- DeploymentConfig with 2 replicas
+- Service exposing port 8080
+- Route for external access
+- ConfigMap for `APP_ENV` and `APP_VERSION`
+- Secret with a dummy base64 password
+- Readiness and liveness probes on `/health`
+- HPA with min 2, max 5, CPU target 70%
+- ServiceAccount, Role, and RoleBinding
+- SCC example for restricted security context discussion
 
-1. Clone the repository.
-
-```bash
-git clone https://github.com/YOUR_USERNAME/openshift-gitops-platform.git
-cd openshift-gitops-platform
-```
-
-2. Build the Docker image.
-
-```bash
-docker build -t quay.io/demo/openshift-gitops-app:latest app
-```
-
-3. Push the image to your registry.
-
-```bash
-docker push quay.io/demo/openshift-gitops-app:latest
-```
-
-4. Login to OpenShift.
-
-```bash
-oc login https://api.example.openshift.local:6443 --token=YOUR_TOKEN
-```
-
-5. Apply OpenShift manifests.
+Apply the manifests:
 
 ```bash
 oc apply -f openshift/
 ```
 
-6. Verify the rollout.
+Check rollout:
 
 ```bash
 oc rollout status dc/openshift-gitops-app -n devops-gitops-demo
 oc get pods,svc,route -n devops-gitops-demo
 ```
 
-If your user cannot create SCC resources, apply the non-SCC manifests first and treat `openshift/scc.yaml` as a cluster-admin security example.
+Note: `openshift/scc.yaml` may require cluster-admin permission. If your user cannot create SCC resources, treat it as a security example and apply the other manifests first.
 
 ## Jenkins Pipeline
 
-The Jenkinsfile includes these stages:
+The Jenkinsfile is written as a declarative pipeline and includes these stages:
 
 1. Checkout
 2. Install Dependencies
@@ -219,7 +207,7 @@ The Jenkinsfile includes these stages:
 9. Verify deployment
 10. Rollback on failure
 
-Required environment variables:
+Expected variables:
 
 ```text
 REGISTRY
@@ -242,45 +230,83 @@ OPENSHIFT_PROJECT=devops-gitops-demo
 
 ## ArgoCD GitOps
 
-The ArgoCD application is defined in `argocd/application.yaml`.
-
-It watches:
+The ArgoCD application is defined here:
 
 ```text
-repoURL: https://github.com/your-username/openshift-gitops-platform.git
+argocd/application.yaml
+```
+
+It points to the Helm chart:
+
+```text
 path: helm/openshift-app
-targetRevision: main
 ```
 
 Automated sync is enabled with:
 
-- `prune: true` to remove resources deleted from Git
-- `selfHeal: true` to correct manual cluster changes
-- `CreateNamespace=true` to create the target namespace if needed
+- prune
+- self-heal
+- namespace creation
 
-Apply the ArgoCD application:
+Apply it with:
 
 ```bash
 oc apply -f argocd/application.yaml
 ```
 
-## OpenShift Resources Used
+Before using it in your own GitHub repo, update the `repoURL` in `argocd/application.yaml`.
 
-This project uses OpenShift-specific resources and platform patterns:
+## Helm Chart
 
-- `DeploymentConfig` for rollout history and rollback
-- `Route` for external access
-- `ConfigMap` for application environment and version
-- `Secret` for dummy database password
-- `Service` for internal traffic routing
-- `HorizontalPodAutoscaler` with CPU target of 70%
-- Readiness and liveness probes using `/health`
-- `ServiceAccount`, `Role`, and `RoleBinding` for RBAC
-- SCC example showing restricted security posture
+The Helm chart is in:
 
-## Rollback Scenario
+```text
+helm/openshift-app
+```
 
-Simulate a bad release by deploying a broken image tag or incorrect config, then rollback:
+It templates the main OpenShift resources for the app:
+
+- DeploymentConfig
+- Service
+- Route
+- ConfigMap
+- Secret
+- HPA
+
+Render it locally:
+
+```bash
+helm template openshift-gitops-app helm/openshift-app
+```
+
+## Terraform
+
+The Terraform folder is a lightweight AWS preparation skeleton.
+
+It includes placeholders for:
+
+- VPC
+- Public subnet
+- Security group
+- Optional EC2 helper node
+
+It does not create a full OpenShift cluster. In a real setup, the cluster could be an existing OCP 4.x cluster, ROSA, CRC, or a lab cluster.
+
+Commands:
+
+```bash
+cd terraform
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+```
+
+The optional helper node is disabled by default to avoid unnecessary cost.
+
+## Rollback
+
+Rollback is handled with OpenShift DeploymentConfig rollout history.
 
 ```bash
 ./scripts/rollback.sh
@@ -293,11 +319,11 @@ oc rollout undo dc/openshift-gitops-app
 oc rollout status dc/openshift-gitops-app
 ```
 
-This demonstrates release recovery using OpenShift DeploymentConfig rollout history.
+This is useful for explaining how failed releases can be recovered without manually rebuilding the whole deployment.
 
-## Config Drift Scenario
+## Config Drift Check
 
-Config drift happens when someone manually changes a live resource instead of changing Git.
+Config drift happens when someone changes live cluster resources directly instead of changing Git.
 
 Example:
 
@@ -312,82 +338,54 @@ The script uses:
 oc diff -f openshift/
 ```
 
-This helps detect manual cluster changes and supports a GitOps operating model.
+This demonstrates how GitOps teams can detect and correct manual cluster changes.
 
-## Terraform AWS Preparation
+## Production Notes
 
-The Terraform folder contains a lightweight AWS skeleton:
+This repository is safe for learning and demonstration, but real production would need additional hardening.
 
-- VPC placeholder
-- Public subnet placeholder
-- Security group placeholder
-- Optional EC2 helper node placeholder
+Important production changes:
 
-The actual OpenShift cluster can be an existing OCP 4.x cluster, ROSA, CRC, or lab cluster.
+- Use a real registry such as Quay, ECR, or an internal registry.
+- Avoid `latest`; use immutable tags or image digests.
+- Use Sealed Secrets, External Secrets, Vault, or AWS Secrets Manager.
+- Tune resource requests and limits using real workload data.
+- Use trusted TLS certificates for Routes.
+- Use private subnets and controlled ingress.
+- Add Prometheus and Grafana alerts.
+- Send logs to ELK or another centralized logging platform.
+- Protect Git branches and require pull request approvals.
+- Separate dev, stage, and prod namespaces.
+- Create a backup and disaster recovery plan.
 
-```bash
-cd terraform
-terraform init
-terraform fmt
-terraform validate
-terraform plan
-```
-
-## Monitoring and Logging Placeholders
-
-This project includes architecture placeholders for:
-
-- Prometheus metrics collection
-- Grafana dashboard visualization
-- ELK-based centralized logging
-
-These are included to show how the platform would connect with observability tools in a real OpenShift environment.
+More detail is in [production-notes.md](production-notes.md).
 
 ## Screenshots
 
-Add screenshots here after deploying:
+Add screenshots after running the project:
 
-### ArgoCD Dashboard
+- ArgoCD dashboard: `docs/images/argocd-dashboard.png`
+- Jenkins pipeline: `docs/images/jenkins-pipeline.png`
+- OpenShift route: `docs/images/openshift-route.png`
+- Pods running: `docs/images/pods-running.png`
+- Grafana dashboard: `docs/images/grafana-dashboard.png`
 
-`docs/images/argocd-dashboard.png`
+## What I Would Explain in an Interview
 
-### Jenkins Pipeline
+I would explain this project as an OpenShift-focused CI/CD and GitOps workflow.
 
-`docs/images/jenkins-pipeline.png`
+The Node.js app is only the sample workload. The main work is the deployment design: Jenkins builds and pushes the image, OpenShift runs it through DeploymentConfig and Route, ArgoCD keeps the Helm chart synced from Git, and the scripts demonstrate rollback and config drift detection.
 
-### OpenShift Route
+I would also mention that the project includes RBAC, SCC, probes, HPA, ConfigMaps, Secrets, and Terraform placeholders because these are the pieces that usually come up in real platform work.
 
-`docs/images/openshift-route.png`
+## Resume Bullets
 
-### Pods Running
+- Built a production-like OpenShift GitOps platform using Jenkins, ArgoCD, Helm, Docker, and Terraform to standardize CI/CD and GitOps deployment workflows.
+- Created OpenShift resources including DeploymentConfig, Route, ConfigMap, Secret, RBAC, SCC, probes, and HPA for secure and reliable application delivery.
+- Implemented rollback and config-drift simulation using OpenShift rollout commands and `oc diff` to demonstrate release management and GitOps operations.
+- Prepared Terraform AWS infrastructure placeholders for VPC, subnet, security group, and optional automation helper node.
 
-`docs/images/pods-running.png`
-
-### Grafana Dashboard
-
-`docs/images/grafana-dashboard.png`
-
-## Interview Talking Points
-
-- I built an OpenShift-focused CI/CD and GitOps project instead of a generic Kubernetes deployment.
-- Jenkins handles build, test, image publishing, rollout, verification, and rollback.
-- ArgoCD keeps the OpenShift cluster aligned with the Helm chart stored in Git.
-- DeploymentConfig and Route demonstrate OpenShift-specific deployment and networking.
-- ConfigMaps and Secrets separate configuration from application code.
-- Probes improve reliability by allowing OpenShift to detect unhealthy containers.
-- HPA demonstrates basic autoscaling based on CPU utilization.
-- RBAC and SCC show awareness of OpenShift security boundaries.
-- Rollback and drift-check scripts demonstrate real operational scenarios.
-
-## Resume Bullet Points
-
-- Built a production-like OpenShift GitOps platform using Jenkins, ArgoCD, Helm, Docker, and Terraform to automate build and deployment workflows.
-- Created OpenShift resources including DeploymentConfig, Routes, ConfigMaps, Secrets, RBAC, SCC, probes, and HPA for secure and reliable application deployment.
-- Implemented rollback and config-drift simulation to demonstrate real-world release management and GitOps practices.
-- Standardized application deployment using Git-based manifests, Helm templates, and OpenShift automation scripts.
-- Prepared AWS infrastructure placeholders with Terraform for helper-node and platform automation workflows.
-
-## Git Commands to Push
+## Push to GitHub
 
 ```bash
 git init
@@ -398,7 +396,7 @@ git remote add origin https://github.com/YOUR_USERNAME/openshift-gitops-platform
 git push -u origin main
 ```
 
-## Final Resume Project Description
+## Project Description
 
 OpenShift GitOps Platform | Jenkins, ArgoCD, Terraform, Helm, Docker, OpenShift
 
