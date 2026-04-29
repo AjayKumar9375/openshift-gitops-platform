@@ -1,0 +1,18 @@
+{
+  "name": "openshift-gitops-app",
+  "version": "1.0.0",
+  "description": "Simple Node.js microservice for an OpenShift GitOps platform demo.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node -e \"console.log('No unit tests configured yet. Add API tests here.')\""
+  },
+  "keywords": [
+    "openshift",
+    "gitops",
+    "jenkins",
+    "argocd"
+  ],
+  "author": "",
+  "license": "MIT"
+}

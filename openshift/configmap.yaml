@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-gitops-app-config
+  namespace: devops-gitops-demo
+  labels:
+    app: openshift-gitops-app
+data:
+  APP_ENV: "demo"
+  APP_VERSION: "1.0.0"

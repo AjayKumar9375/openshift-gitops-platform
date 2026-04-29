@@ -1,0 +1,18 @@
+namespace: devops-gitops-demo
+
+app:
+  name: openshift-gitops-app
+  replicas: 2
+  image: quay.io/demo/openshift-gitops-app:latest
+  port: 8080
+  env: demo
+  version: "1.0.0"
+  dbPasswordBase64: ZHVtbXktcGFzc3dvcmQ=
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 5
+  cpuUtilization: 70
+
+route:
+  tlsTermination: edge

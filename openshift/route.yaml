@@ -1,0 +1,16 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: openshift-gitops-app
+  namespace: devops-gitops-demo
+  labels:
+    app: openshift-gitops-app
+spec:
+  to:
+    kind: Service
+    name: openshift-gitops-app
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

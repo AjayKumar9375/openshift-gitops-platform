@@ -1,0 +1,26 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Environment and secrets
+.env
+*.pem
+*.key
+
+# Terraform
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs and temporary files
+logs/
+*.log
+tmp/

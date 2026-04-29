@@ -1,0 +1,85 @@
+pipeline {
+  agent any
+
+  environment {
+    REGISTRY = "${env.REGISTRY ?: 'quay.io/demo'}"
+    IMAGE_NAME = "${env.IMAGE_NAME ?: 'openshift-gitops-app'}"
+    IMAGE_TAG = "${env.IMAGE_TAG ?: env.BUILD_NUMBER}"
+    OPENSHIFT_SERVER = "${env.OPENSHIFT_SERVER ?: 'https://api.example.openshift.local:6443'}"
+    OPENSHIFT_TOKEN = "${env.OPENSHIFT_TOKEN ?: ''}"
+    OPENSHIFT_PROJECT = "${env.OPENSHIFT_PROJECT ?: 'devops-gitops-demo'}"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Install Dependencies') {
+      steps {
+        dir('app') {
+          sh 'npm install'
+        }
+      }
+    }
+
+    stage('Run Tests') {
+      steps {
+        dir('app') {
+          sh 'npm test'
+        }
+      }
+    }
+
+    stage('Build Docker Image') {
+      steps {
+        sh 'docker build -t ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} app'
+        sh 'docker tag ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} ${REGISTRY}/${IMAGE_NAME}:latest'
+      }
+    }
+
+    stage('Push Image') {
+      steps {
+        sh 'docker push ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}'
+        sh 'docker push ${REGISTRY}/${IMAGE_NAME}:latest'
+      }
+    }
+
+    stage('Login to OpenShift using oc') {
+      steps {
+        sh 'oc login ${OPENSHIFT_SERVER} --token=${OPENSHIFT_TOKEN} --insecure-skip-tls-verify=true'
+        sh 'oc project ${OPENSHIFT_PROJECT} || oc new-project ${OPENSHIFT_PROJECT}'
+      }
+    }
+
+    stage('Apply OpenShift manifests') {
+      steps {
+        sh 'oc apply -f openshift/'
+        sh 'oc set image dc/openshift-gitops-app openshift-gitops-app=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} -n ${OPENSHIFT_PROJECT}'
+      }
+    }
+
+    stage('Trigger rollout') {
+      steps {
+        sh 'oc rollout latest dc/openshift-gitops-app -n ${OPENSHIFT_PROJECT}'
+      }
+    }
+
+    stage('Verify deployment') {
+      steps {
+        sh 'oc rollout status dc/openshift-gitops-app -n ${OPENSHIFT_PROJECT} --watch=true'
+        sh 'oc get pods,svc,route -n ${OPENSHIFT_PROJECT}'
+      }
+    }
+  }
+
+  post {
+    failure {
+      echo 'Deployment failed. Rolling back to the previous successful DeploymentConfig revision.'
+      sh 'oc rollout undo dc/openshift-gitops-app -n ${OPENSHIFT_PROJECT} || true'
+      sh 'oc rollout status dc/openshift-gitops-app -n ${OPENSHIFT_PROJECT} --watch=true || true'
+    }
+  }
+}
